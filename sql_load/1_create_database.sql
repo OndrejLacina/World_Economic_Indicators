@@ -1,0 +1,3 @@
+CREATE DATABASE world_bank;
+
+-- DROP DATABASE IF EXISTS sql_course;
