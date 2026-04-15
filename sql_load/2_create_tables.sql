@@ -1,60 +1,47 @@
--- Create company_dim table with primary key
-CREATE TABLE public.company_dim
-(
-    company_id INT PRIMARY KEY,
-    name TEXT,
-    link TEXT,
-    link_google TEXT,
-    thumbnail TEXT
+-- 1. Hlavní tabulka World Bank (Indikátory)
+CREATE TABLE public.world_bank (
+    country_name TEXT,
+    country_code CHAR(3),
+    region TEXT,
+    income_group TEXT,
+    year INT,
+    birth_rate NUMERIC,
+    death_rate NUMERIC,
+    electric_consumption NUMERIC,
+    gdp_usd NUMERIC,
+    gdp_per_capita NUMERIC,
+    internet_users_pct NUMERIC,
+    infant_mortality NUMERIC,
+    life_expectancy NUMERIC,
+    population_density NUMERIC,
+    unemployment_pct NUMERIC
 );
 
--- Create skills_dim table with primary key
-CREATE TABLE public.skills_dim
-(
-    skill_id INT PRIMARY KEY,
-    skills TEXT,
-    type TEXT
+-- 2. Vyčištěná tabulka HDI (z 1008 sloupců na 5!)
+CREATE TABLE public.hdi (
+    iso3 CHAR(3),
+    country TEXT,
+    indicator TEXT,
+    year INT,
+    value NUMERIC
 );
 
--- Create job_postings_fact table with primary key
-CREATE TABLE public.job_postings_fact
-(
-    job_id INT PRIMARY KEY,
-    company_id INT,
-    job_title_short VARCHAR(255),
-    job_title TEXT,
-    job_location TEXT,
-    job_via TEXT,
-    job_schedule_type TEXT,
-    job_work_from_home BOOLEAN,
-    search_location TEXT,
-    job_posted_date TIMESTAMP,
-    job_no_degree_mention BOOLEAN,
-    job_health_insurance BOOLEAN,
-    job_country TEXT,
-    salary_rate TEXT,
-    salary_year_avg NUMERIC,
-    salary_hour_avg NUMERIC,
-    FOREIGN KEY (company_id) REFERENCES public.company_dim (company_id)
+--3. tabulka s indikátory
+CREATE TABLE public.indicators_dictionary (
+    source_table TEXT,
+    field_code TEXT,
+    description TEXT
 );
 
--- Create skills_job_dim table with a composite primary key and foreign keys
-CREATE TABLE public.skills_job_dim
-(
-    job_id INT,
-    skill_id INT,
-    PRIMARY KEY (job_id, skill_id),
-    FOREIGN KEY (job_id) REFERENCES public.job_postings_fact (job_id),
-    FOREIGN KEY (skill_id) REFERENCES public.skills_dim (skill_id)
-);
+-- 4. Tvorba Indexů (Rejstříků pro extrémně rychlé vyhledávání a spojování)
+CREATE INDEX idx_world_bank_country ON public.world_bank (country_code);
+CREATE INDEX idx_world_bank_year ON public.world_bank (year);
 
--- Set ownership of the tables to the postgres user
-ALTER TABLE public.company_dim OWNER to postgres;
-ALTER TABLE public.skills_dim OWNER to postgres;
-ALTER TABLE public.job_postings_fact OWNER to postgres;
-ALTER TABLE public.skills_job_dim OWNER to postgres;
+CREATE INDEX idx_hdi_country ON public.hdi (iso3);
+CREATE INDEX idx_hdi_indicator ON public.hdi (indicator);
+CREATE INDEX idx_hdi_year ON public.hdi (year);
 
--- Create indexes on foreign key columns for better performance
-CREATE INDEX idx_company_id ON public.job_postings_fact (company_id);
-CREATE INDEX idx_skill_id ON public.skills_job_dim (skill_id);
-CREATE INDEX idx_job_id ON public.skills_job_dim (job_id);
+CREATE INDEX idx_dict_code ON public.indicators_dictionary (field_code);
+
+-- oprava VARCHAR(3) z první tabulky, country code tam bude delší
+ALTER TABLE public.hdi ALTER COLUMN iso3 TYPE TEXT;
